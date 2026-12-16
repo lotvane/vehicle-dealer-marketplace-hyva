@@ -1,0 +1,46 @@
+<?php
+/**
+ * Copyright © Lotvane. Licensed under the Open Software License 3.0 (OSL-3.0), see LICENSE.txt.
+ *
+ * Hyvä template. Shares Lotvane\SellerAccount\ViewModel\SellerAccount with the Luma adapter.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Hyva\Theme\ViewModel\HyvaCsp|null $hyvaCsp
+ */
+declare(strict_types=1);
+
+/** @var \Lotvane\SellerAccount\ViewModel\SellerAccount $vm */
+$vm = $block->getData('view_model');
+$seller = $vm->getSeller();
+?>
+<section class="card max-w-2xl">
+    <form method="post" action="<?= $escaper->escapeUrl($vm->getUrl('seller/profile/save')) ?>" class="space-y-5">
+        <?= $block->getBlockHtml('formkey') ?>
+        <div>
+            <label for="seller-name" class="label"><?= $escaper->escapeHtml(__('Dealership name')) ?> <span class="text-red-600">*</span></label>
+            <input id="seller-name" name="name" type="text" class="form-input w-full" required maxlength="255"
+                   value="<?= $escaper->escapeHtmlAttr($seller->getName()) ?>">
+        </div>
+        <div>
+            <span class="label"><?= $escaper->escapeHtml(__('Public URL key')) ?></span>
+            <p class="font-medium"><?= $escaper->escapeHtml($seller->getCode()) ?></p>
+        </div>
+        <div class="grid gap-5 sm:grid-cols-2">
+            <div>
+                <label for="seller-email" class="label"><?= $escaper->escapeHtml(__('Contact email')) ?></label>
+                <input id="seller-email" name="email" type="email" class="form-input w-full"
+                       value="<?= $escaper->escapeHtmlAttr((string)$seller->getEmail()) ?>">
+            </div>
+            <div>
+                <label for="seller-phone" class="label"><?= $escaper->escapeHtml(__('Contact phone')) ?></label>
+                <input id="seller-phone" name="phone" type="tel" class="form-input w-full" maxlength="32"
+                       value="<?= $escaper->escapeHtmlAttr((string)$seller->getPhone()) ?>">
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <button type="submit" class="btn btn-primary"><?= $escaper->escapeHtml(__('Save')) ?></button>
+            <a href="<?= $escaper->escapeUrl($vm->getUrl('seller/account')) ?>" class="text-sm underline"><?= $escaper->escapeHtml(__('Back')) ?></a>
+        </div>
+    </form>
+</section>

@@ -1,0 +1,76 @@
+<?php
+/**
+ * Copyright © Lotvane. Licensed under the Open Software License 3.0 (OSL-3.0), see LICENSE.txt.
+ *
+ * Hyvä template. Seller documents page (scope "seller") and the box under the listing editor (scope "listing").
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+declare(strict_types=1);
+
+/** @var \Lotvane\SellerDocuments\ViewModel\SellerDocuments $vm */
+$vm = $block->getData('view_model');
+$scope = (string)$block->getData('scope');
+if (!$vm->isAvailable($scope)) {
+    return;
+}
+$productId = $vm->getProductId($scope);
+$pid = $productId ? ['product_id' => $productId] : [];
+$missing = $vm->getMissingRequired($scope);
+$badge = fn(string $status) => match ($status) {
+    'verified' => 'bg-green-100 text-green-800',
+    'rejected' => 'bg-red-100 text-red-800',
+    default => 'bg-amber-100 text-amber-800',
+};
+?>
+<section class="card mt-6 space-y-4">
+    <h2 class="text-xl font-semibold"><?= $escaper->escapeHtml($productId ? __('Documents') : __('Business Documents')) ?></h2>
+    <?php if ($missing): ?>
+        <p class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"><?= $escaper->escapeHtml(__('Required for approval: %1', implode(', ', $missing))) ?></p>
+    <?php endif; ?>
+    <?php if ($documents = $vm->getDocuments($scope)): ?>
+        <ul class="divide-y divide-gray-100">
+            <?php foreach ($documents as $doc): ?>
+                <li class="flex flex-wrap items-center gap-3 py-3 text-sm">
+                    <span class="w-40 font-medium"><?= $escaper->escapeHtml($vm->getTypeLabel($doc->getType())) ?></span>
+                    <a class="min-w-0 flex-1 truncate underline" href="<?= $escaper->escapeUrl($vm->getUrl('seller/document/download', ['id' => $doc->getDocumentId()])) ?>" target="_blank" rel="noopener">
+                        <?= $escaper->escapeHtml($doc->getOriginalName()) ?>
+                    </a>
+                    <span class="text-gray-500"><?= $escaper->escapeHtml($vm->formatSize($doc->getFileSize())) ?></span>
+                    <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium <?= $escaper->escapeHtmlAttr($badge($doc->getStatus())) ?>"><?= $escaper->escapeHtml($vm->getStatusLabel($doc->getStatus())) ?></span>
+                    <?php if ($vm->canDelete($doc)): ?>
+                        <form method="post" action="<?= $escaper->escapeUrl($vm->getUrl('seller/document/delete', $pid)) ?>">
+                            <?= $block->getBlockHtml('formkey') ?>
+                            <input type="hidden" name="id" value="<?= (int)$doc->getDocumentId() ?>">
+                            <button type="submit" class="text-red-700 underline"><?= $escaper->escapeHtml(__('Delete')) ?></button>
+                        </form>
+                    <?php endif; ?>
+                    <?php if ($doc->getExpiresAt() || $doc->getRejectReason()): ?>
+                        <p class="w-full text-xs text-gray-600">
+                            <?= $doc->getExpiresAt() ? $escaper->escapeHtml(__('Valid until %1', $doc->getExpiresAt())) : '' ?>
+                            <?= $escaper->escapeHtml($doc->getRejectReason() ?? '') ?>
+                        </p>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+    <form method="post" enctype="multipart/form-data" action="<?= $escaper->escapeUrl($vm->getUrl('seller/document/upload', $pid)) ?>" class="flex flex-wrap items-end gap-3">
+        <?= $block->getBlockHtml('formkey') ?>
+        <div>
+            <label for="doc-type-<?= $escaper->escapeHtmlAttr($scope) ?>" class="label"><?= $escaper->escapeHtml(__('Document type')) ?></label>
+            <select id="doc-type-<?= $escaper->escapeHtmlAttr($scope) ?>" name="type" class="form-select">
+                <?php foreach ($vm->getTypes($scope) as $code => $type): ?>
+                    <option value="<?= $escaper->escapeHtmlAttr($code) ?>"><?= $escaper->escapeHtml($type['label'] . ($type['required'] ? ' *' : '')) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <input type="file" name="document" accept="application/pdf,image/jpeg,image/png" required class="text-sm">
+        <button type="submit" class="btn"><?= $escaper->escapeHtml(__('Upload Document')) ?></button>
+        <p class="w-full text-xs text-gray-500"><?= $escaper->escapeHtml(__('PDF, JPG or PNG. Only the marketplace team can see these files.')) ?></p>
+    </form>
+    <?php if (!$productId): ?>
+        <a href="<?= $escaper->escapeUrl($vm->getUrl('seller/account')) ?>" class="text-sm underline"><?= $escaper->escapeHtml(__('Back to Seller Dashboard')) ?></a>
+    <?php endif; ?>
+</section>

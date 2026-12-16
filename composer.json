@@ -1,0 +1,62 @@
+{
+    "name": "lotvane/vehicle-dealer-marketplace-hyva",
+    "description": "Hyvä storefront compatibility for Vehicle Dealer Marketplace (Lotvane): dealer account, listings, documents, watchlist, offers, Buy Now, sales, bank transfer and notifications templates.",
+    "type": "magento2-module",
+    "license": "OSL-3.0",
+    "keywords": [
+        "magento2",
+        "hyva",
+        "marketplace",
+        "multi-vendor",
+        "vehicle",
+        "dealer"
+    ],
+    "homepage": "https://lotvane.github.io/",
+    "support": {
+        "email": "zhartaunik@gmail.com",
+        "docs": "https://lotvane.github.io/docs/Vehicle-Dealer-Marketplace-User-Guide.pdf"
+    },
+    "authors": [
+        {
+            "name": "Lotvane",
+            "homepage": "https://lotvane.github.io/"
+        }
+    ],
+    "require": {
+        "hyva-themes/magento2-theme-module": "^1.3",
+        "lotvane/module-bank-transfer": "^1.0",
+        "lotvane/module-buy-now": "^1.0",
+        "lotvane/module-notifications": "^1.0",
+        "lotvane/module-offer": "^1.0",
+        "lotvane/module-seller-account": "^1.0",
+        "lotvane/module-seller-catalog": "^1.0",
+        "lotvane/module-seller-documents": "^1.0",
+        "lotvane/module-seller-sales": "^1.0",
+        "lotvane/module-watchlist": "^1.0",
+        "magento/framework": "^103.0.7"
+    },
+    "autoload": {
+        "files": [
+            "BankTransferHyva/registration.php",
+            "BuyNowHyva/registration.php",
+            "NotificationsHyva/registration.php",
+            "OfferHyva/registration.php",
+            "SellerAccountHyva/registration.php",
+            "SellerCatalogHyva/registration.php",
+            "SellerDocumentsHyva/registration.php",
+            "SellerSalesHyva/registration.php",
+            "WatchlistHyva/registration.php"
+        ],
+        "psr-4": {
+            "Lotvane\\BankTransferHyva\\": "BankTransferHyva/",
+            "Lotvane\\BuyNowHyva\\": "BuyNowHyva/",
+            "Lotvane\\NotificationsHyva\\": "NotificationsHyva/",
+            "Lotvane\\OfferHyva\\": "OfferHyva/",
+            "Lotvane\\SellerAccountHyva\\": "SellerAccountHyva/",
+            "Lotvane\\SellerCatalogHyva\\": "SellerCatalogHyva/",
+            "Lotvane\\SellerDocumentsHyva\\": "SellerDocumentsHyva/",
+            "Lotvane\\SellerSalesHyva\\": "SellerSalesHyva/",
+            "Lotvane\\WatchlistHyva\\": "WatchlistHyva/"
+        }
+    }
+}

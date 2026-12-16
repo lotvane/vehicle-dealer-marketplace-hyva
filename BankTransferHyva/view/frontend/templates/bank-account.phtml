@@ -1,0 +1,47 @@
+<?php
+/**
+ * Copyright © Lotvane. Licensed under the Open Software License 3.0 (OSL-3.0), see LICENSE.txt.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+declare(strict_types=1);
+
+/** @var \Lotvane\BankTransfer\ViewModel\BankAccountForm $vm */
+$vm = $block->getData('view_model');
+$account = $vm->getAccount();
+$input = 'form-input w-full';
+?>
+<div class="space-y-4">
+    <p class="text-sm text-gray-700"><?= $escaper->escapeHtml(__('When a buyer chooses to pay you directly, they transfer the vehicle price to this account. They see it only on an order they placed for one of your vehicles. You confirm the payment on the Sales page.')) ?></p>
+    <?php if (!$vm->isDirectEnabled()): ?>
+        <p class="rounded bg-blue-50 p-3 text-sm text-blue-900"><?= $escaper->escapeHtml(__('The marketplace collects payments itself at the moment, so buyers will not see this account until direct payments are switched on.')) ?></p>
+    <?php endif; ?>
+    <?php if ($account): ?>
+        <div class="card">
+            <p class="text-xs uppercase text-gray-500"><?= $escaper->escapeHtml(__('Current account')) ?></p>
+            <p class="font-medium"><?= $escaper->escapeHtml($account['bank_name']) ?> · <?= $escaper->escapeHtml($account['account_name']) ?></p>
+            <p class="text-sm text-gray-600"><?= $escaper->escapeHtml(__('Routing ••••%1, account ••••%2', $account['routing_last4'], $account['account_last4'])) ?><?= $account['swift'] ? ' · ' . $escaper->escapeHtml($account['swift']) : '' ?></p>
+        </div>
+    <?php endif; ?>
+    <form method="post" action="<?= $escaper->escapeUrl($vm->getSaveUrl()) ?>" autocomplete="off" class="card space-y-3">
+        <?= $block->getBlockHtml('formkey') ?>
+        <h2 class="font-semibold"><?= $escaper->escapeHtml($account ? __('Replace the account') : __('Add an account')) ?></h2>
+        <label class="block text-sm"><?= $escaper->escapeHtml(__('Bank name')) ?>
+            <input name="bank_name" type="text" required class="<?= $escaper->escapeHtmlAttr($input) ?>" value="<?= $escaper->escapeHtmlAttr($account['bank_name'] ?? '') ?>"></label>
+        <label class="block text-sm"><?= $escaper->escapeHtml(__('Account holder')) ?>
+            <input name="account_name" type="text" required class="<?= $escaper->escapeHtmlAttr($input) ?>" value="<?= $escaper->escapeHtmlAttr($account['account_name'] ?? '') ?>"></label>
+        <div class="grid gap-3 sm:grid-cols-2">
+            <label class="block text-sm"><?= $escaper->escapeHtml(__('Routing number (ABA)')) ?>
+                <input name="routing_number" type="text" inputmode="numeric" pattern="\d{9}" maxlength="9" required class="<?= $escaper->escapeHtmlAttr($input) ?>"></label>
+            <label class="block text-sm"><?= $escaper->escapeHtml(__('Account number')) ?>
+                <input name="account_number" type="text" inputmode="numeric" maxlength="17" required class="<?= $escaper->escapeHtmlAttr($input) ?>"></label>
+        </div>
+        <label class="block text-sm"><?= $escaper->escapeHtml(__('SWIFT / BIC (optional)')) ?>
+            <input name="swift" type="text" maxlength="11" class="<?= $escaper->escapeHtmlAttr($input) ?>" value="<?= $escaper->escapeHtmlAttr($account['swift'] ?? '') ?>"></label>
+        <div class="flex items-center gap-4">
+            <button type="submit" class="btn btn-primary"><?= $escaper->escapeHtml(__('Save Account')) ?></button>
+            <a href="<?= $escaper->escapeUrl($vm->getBackUrl()) ?>" class="text-sm underline"><?= $escaper->escapeHtml(__('Back to Seller Dashboard')) ?></a>
+        </div>
+    </form>
+</div>

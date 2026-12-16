@@ -1,0 +1,154 @@
+<?php
+/**
+ * Copyright © Lotvane. Licensed under the Open Software License 3.0 (OSL-3.0), see LICENSE.txt.
+ *
+ * Hyvä template. Shares Lotvane\SellerCatalog\ViewModel\SellerListings with the Luma adapter.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Hyva\Theme\ViewModel\HyvaCsp|null $hyvaCsp
+ */
+declare(strict_types=1);
+
+/** @var \Lotvane\SellerCatalog\ViewModel\SellerListings $vm */
+$vm = $block->getData('view_model');
+$listing = $vm->getListing();
+$canEdit = $vm->canEdit($listing);
+$values = $vm->getFormValues();
+$id = $listing?->getProductId();
+$badge = match ($listing?->getStatus()) {
+    'approved' => 'bg-green-100 text-green-800',
+    'pending' => 'bg-amber-100 text-amber-800',
+    'rejected' => 'bg-red-100 text-red-800',
+    default => 'bg-gray-100 text-gray-700',
+};
+?>
+<div class="space-y-6">
+    <?php if ($listing): ?>
+        <div class="flex flex-wrap items-center gap-3 text-sm">
+            <span class="inline-flex rounded-full px-3 py-1 font-medium <?= $escaper->escapeHtmlAttr($badge) ?>"><?= $escaper->escapeHtml($vm->getStatusLabel($listing->getStatus())) ?></span>
+            <span class="text-gray-500"><?= $escaper->escapeHtml(__('SKU')) ?>: <?= $escaper->escapeHtml($listing->getSku()) ?></span>
+            <?php if ($listing->getUrl()): ?>
+                <a class="underline" href="<?= $escaper->escapeUrl($listing->getUrl()) ?>" target="_blank" rel="noopener"><?= $escaper->escapeHtml(__('View on site')) ?></a>
+            <?php endif; ?>
+        </div>
+        <?php if ($hint = $vm->getStateHint($listing)): ?>
+            <div class="rounded-lg border px-4 py-3 text-sm <?= $listing->getStatus() === 'rejected' ? 'border-red-300 bg-red-50 text-red-900' : 'border-gray-200 bg-gray-50' ?>" role="status">
+                <?= $escaper->escapeHtml($hint) ?>
+            </div>
+        <?php endif; ?>
+        <?php if ($vm->isLive($listing) && $canEdit): ?>
+            <div class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <?= $escaper->escapeHtml(__('This listing is live. Changing %1 hides it until the marketplace team reviews the change. Other edits apply immediately.', implode(', ', $vm->getSensitiveLabels()))) ?>
+            </div>
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <form method="post" action="<?= $escaper->escapeUrl($vm->getUrl('seller/listing/save', $id ? ['id' => $id] : [])) ?>" class="card">
+        <?= $block->getBlockHtml('formkey') ?>
+        <fieldset class="grid gap-4 sm:grid-cols-2" <?= $canEdit ? '' : 'disabled' ?>>
+            <div class="sm:col-span-2">
+                <label for="listing-name" class="label"><?= $escaper->escapeHtml(__('Title')) ?> <span class="text-red-600">*</span></label>
+                <input id="listing-name" name="name" type="text" maxlength="200" required class="form-input w-full"
+                       value="<?= $escaper->escapeHtmlAttr($values['name']) ?>" placeholder="<?= $escaper->escapeHtmlAttr(__('e.g. 2021 Toyota Camry SE')) ?>">
+            </div>
+            <div>
+                <label for="listing-price" class="label"><?= $escaper->escapeHtml(__('Price')) ?> <span class="text-red-600">*</span></label>
+                <input id="listing-price" name="price" type="number" min="1" step="1" required class="form-input w-full" value="<?= $escaper->escapeHtmlAttr($values['price']) ?>">
+            </div>
+            <?php foreach ($vm->getFields() as $code => $field): ?>
+                <?php $value = (string)($values['attributes'][$code] ?? ''); $fid = 'listing-attr-' . $code; ?>
+                <div>
+                    <label for="<?= $escaper->escapeHtmlAttr($fid) ?>" class="label">
+                        <?= $escaper->escapeHtml($field['label']) ?><?php if ($field['required']): ?> <span class="text-red-600">*</span><?php endif; ?>
+                    </label>
+                    <?php if ($field['input'] === 'select'): ?>
+                        <select id="<?= $escaper->escapeHtmlAttr($fid) ?>" name="attributes[<?= $escaper->escapeHtmlAttr($code) ?>]" class="form-select w-full" <?= $field['required'] ? 'required' : '' ?>>
+                            <option value=""><?= $escaper->escapeHtml(__('-- Please Select --')) ?></option>
+                            <?php foreach ($field['options'] as $option): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>" <?= $option['value'] === $value ? 'selected' : '' ?>><?= $escaper->escapeHtml($option['label']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    <?php else: ?>
+                        <input id="<?= $escaper->escapeHtmlAttr($fid) ?>" name="attributes[<?= $escaper->escapeHtmlAttr($code) ?>]" class="form-input w-full"
+                               type="<?= in_array($field['backend_type'], ['int', 'decimal'], true) ? 'number' : 'text' ?>"
+                               value="<?= $escaper->escapeHtmlAttr($value) ?>" <?= $field['required'] ? 'required' : '' ?>>
+                    <?php endif; ?>
+                    <?php if ($field['note']): ?><p class="mt-1 text-xs text-gray-500"><?= $escaper->escapeHtml(__($field['note'])) ?></p><?php endif; ?>
+                </div>
+            <?php endforeach; ?>
+            <div class="sm:col-span-2">
+                <label for="listing-description" class="label"><?= $escaper->escapeHtml(__('Description')) ?></label>
+                <textarea id="listing-description" name="description" rows="6" maxlength="10000" class="form-textarea w-full"><?= $escaper->escapeHtml($values['description']) ?></textarea>
+            </div>
+        </fieldset>
+        <?php if ($canEdit): ?>
+            <div class="mt-6"><button type="submit" class="btn btn-primary"><?= $escaper->escapeHtml($listing ? __('Save') : __('Create Draft')) ?></button></div>
+        <?php endif; ?>
+    </form>
+
+    <?php if ($listing): ?>
+        <section class="card">
+            <h2 class="mb-4 text-xl font-semibold"><?= $escaper->escapeHtml(__('Photos')) ?></h2>
+            <?php if (!$listing->getImages()): ?>
+                <p class="mb-4 text-sm text-gray-500"><?= $escaper->escapeHtml(__('No photos yet.')) ?></p>
+            <?php endif; ?>
+            <div class="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                <?php foreach ($listing->getImages() as $image): ?>
+                    <figure class="space-y-2">
+                        <img src="<?= $escaper->escapeUrl($image->getUrl()) ?>" alt="" loading="lazy"
+                             class="aspect-[4/3] w-full rounded object-cover <?= $image->getIsMain() ? 'ring-4 ring-primary' : '' ?>">
+                        <?php if ($canEdit): ?>
+                            <form method="post" action="<?= $escaper->escapeUrl($vm->getUrl('seller/listing/removeImage', ['id' => $id])) ?>">
+                                <?= $block->getBlockHtml('formkey') ?>
+                                <input type="hidden" name="file" value="<?= $escaper->escapeHtmlAttr($image->getFile()) ?>">
+                                <button type="submit" class="text-sm text-red-700 underline"><?= $escaper->escapeHtml(__('Remove')) ?></button>
+                            </form>
+                        <?php endif; ?>
+                    </figure>
+                <?php endforeach; ?>
+            </div>
+            <?php if ($canEdit): ?>
+                <form method="post" enctype="multipart/form-data" action="<?= $escaper->escapeUrl($vm->getUrl('seller/listing/upload', ['id' => $id])) ?>" class="flex flex-wrap items-center gap-3">
+                    <?= $block->getBlockHtml('formkey') ?>
+                    <input type="file" name="photo" accept="image/jpeg,image/png" required class="text-sm">
+                    <button type="submit" class="btn"><?= $escaper->escapeHtml(__('Upload Photo')) ?></button>
+                </form>
+            <?php endif; ?>
+        </section>
+
+        <div class="flex flex-wrap gap-3">
+            <?php if ($vm->canSubmit($listing)): ?>
+                <form method="post" action="<?= $escaper->escapeUrl($vm->getUrl('seller/listing/submit', ['id' => $id])) ?>">
+                    <?= $block->getBlockHtml('formkey') ?>
+                    <button type="submit" class="btn btn-primary"><?= $escaper->escapeHtml(__('Submit for Review')) ?></button>
+                </form>
+            <?php endif; ?>
+            <?php if ($vm->canWithdraw($listing)): ?>
+                <form method="post" action="<?= $escaper->escapeUrl($vm->getUrl('seller/listing/withdraw', ['id' => $id])) ?>" x-data="lotvaneConfirmAction" class="inline-flex items-center gap-2">
+                    <?= $block->getBlockHtml('formkey') ?>
+                    <button type="button" class="btn" x-show="isIdle" x-on:click="ask"><?= $escaper->escapeHtml(__('Withdraw')) ?></button>
+                    <span x-show="isAsking" x-cloak class="inline-flex items-center gap-2 text-sm">
+                        <span><?= $escaper->escapeHtml(__('Buyers will no longer see it. Withdraw?')) ?></span>
+                        <button type="submit" class="btn btn-primary py-1 px-3 text-xs"><?= $escaper->escapeHtml(__('Yes, withdraw')) ?></button>
+                        <button type="button" class="text-xs underline" x-on:click="cancel"><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+                    </span>
+                </form>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+    <a href="<?= $escaper->escapeUrl($vm->getUrl('seller/listing')) ?>" class="text-sm underline"><?= $escaper->escapeHtml(__('Back to My Listings')) ?></a>
+</div>
+<script>
+    function lotvaneConfirmAction() {
+        return {
+            asking: false,
+            isIdle() { return !this.asking; },
+            isAsking() { return this.asking; },
+            ask() { this.asking = true; },
+            cancel() { this.asking = false; }
+        };
+    }
+    window.addEventListener('alpine:init', () => Alpine.data('lotvaneConfirmAction', lotvaneConfirmAction), {once: true});
+</script>
+<?php isset($hyvaCsp) && $hyvaCsp->registerInlineScript(); ?>

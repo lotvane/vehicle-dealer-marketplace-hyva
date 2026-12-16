@@ -1,0 +1,62 @@
+<?php
+/**
+ * Copyright © Lotvane. Licensed under the Open Software License 3.0 (OSL-3.0), see LICENSE.txt.
+ *
+ * Hyvä: Watch / Watching toggle. State comes from the private "lotvane-watchlist" section.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Hyva\Theme\ViewModel\HyvaCsp $hyvaCsp
+ */
+declare(strict_types=1);
+
+/** @var \Lotvane\Watchlist\ViewModel\WatchButton $vm */
+$vm = $block->getData('view_model');
+if (!$productId = $vm->getProductId()) {
+    return;
+}
+?>
+<div class="my-4" x-data="lotvaneWatchButton"
+     data-product-id="<?= (int)$productId ?>"
+     data-toggle-url="<?= $escaper->escapeUrl($vm->getToggleUrl()) ?>"
+     data-login-url="<?= $escaper->escapeUrl($vm->getLoginUrl()) ?>"
+     @private-content-loaded.window="onPrivateContent">
+    <button type="button" class="btn w-full justify-center" :class="buttonClass" :aria-pressed="pressed" :disabled="busy" @click="toggle">
+        <span x-show="!watched"><?= $escaper->escapeHtml(__('Watch this vehicle')) ?></span>
+        <span x-show="watched" x-cloak><?= $escaper->escapeHtml(__('Watching')) ?></span>
+    </button>
+</div>
+<script>
+    function lotvaneWatchButton() {
+        return {
+            watched: false,
+            busy: false,
+            loggedIn: false,
+            get pressed() { return this.watched ? 'true' : 'false'; },
+            get buttonClass() { return this.watched ? 'border-green-700 bg-green-50 text-green-800' : ''; },
+            productId() { return parseInt(this.$root.dataset.productId, 10); },
+            onPrivateContent(event) {
+                const data = event.detail.data;
+                this.loggedIn = !!(data.customer && data.customer.firstname);
+                this.watched = ((data['lotvane-watchlist'] || {}).ids || []).includes(this.productId());
+            },
+            toggle() {
+                if (!this.loggedIn) {
+                    window.location.href = this.$root.dataset.loginUrl;
+                    return;
+                }
+                this.busy = true;
+                const body = new URLSearchParams({product_id: this.productId(), watch: this.watched ? 0 : 1, form_key: hyva.getFormKey()});
+                fetch(this.$root.dataset.toggleUrl, {method: 'POST', body: body, headers: {'X-Requested-With': 'XMLHttpRequest'}})
+                    .then(r => r.json())
+                    .then(r => {
+                        this.watched = !!r.watched;
+                        if (r.error) { window.dispatchMessages && window.dispatchMessages([{type: 'error', text: r.error}]); }
+                    })
+                    .finally(() => { this.busy = false; });
+            }
+        };
+    }
+    window.addEventListener('alpine:init', () => Alpine.data('lotvaneWatchButton', lotvaneWatchButton), {once: true});
+</script>
+<?php $hyvaCsp->registerInlineScript() ?>

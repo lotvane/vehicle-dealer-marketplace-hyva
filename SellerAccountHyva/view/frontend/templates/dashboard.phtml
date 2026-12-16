@@ -1,0 +1,66 @@
+<?php
+/**
+ * Copyright © Lotvane. Licensed under the Open Software License 3.0 (OSL-3.0), see LICENSE.txt.
+ *
+ * Hyvä template. Shares Lotvane\SellerAccount\ViewModel\SellerAccount with the Luma adapter.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Hyva\Theme\ViewModel\HyvaCsp|null $hyvaCsp
+ */
+declare(strict_types=1);
+
+/** @var \Lotvane\SellerAccount\ViewModel\SellerAccount $vm */
+$vm = $block->getData('view_model');
+$seller = $vm->getSeller();
+$state = $vm->getState();
+$badge = match ($state) {
+    'approved' => 'bg-green-100 text-green-800',
+    'pending' => 'bg-amber-100 text-amber-800',
+    default => 'bg-red-100 text-red-800',
+};
+?>
+<div class="space-y-6">
+    <?php if ($message = $vm->getStateMessage()): ?>
+        <div class="rounded-lg border px-4 py-3 text-sm <?= $state === 'pending' ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-red-300 bg-red-50 text-red-900' ?>" role="status">
+            <?= $escaper->escapeHtml($message) ?>
+        </div>
+    <?php endif; ?>
+
+    <section class="card">
+        <header class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-4 mb-4">
+            <div>
+                <h2 class="text-2xl font-semibold"><?= $escaper->escapeHtml($seller->getName()) ?></h2>
+                <p class="text-sm text-gray-500"><?= $escaper->escapeHtml($seller->getCode()) ?></p>
+            </div>
+            <span class="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium <?= $escaper->escapeHtmlAttr($badge) ?>">
+                <?= $escaper->escapeHtml($vm->getStatusLabel()) ?>
+            </span>
+        </header>
+
+        <dl class="grid gap-4 sm:grid-cols-3">
+            <div>
+                <dt class="text-xs uppercase tracking-wide text-gray-500"><?= $escaper->escapeHtml(__('Your role')) ?></dt>
+                <dd class="mt-1 font-medium"><?= $escaper->escapeHtml($vm->getRoleLabel()) ?></dd>
+            </div>
+            <div>
+                <dt class="text-xs uppercase tracking-wide text-gray-500"><?= $escaper->escapeHtml(__('Contact email')) ?></dt>
+                <dd class="mt-1"><?= $escaper->escapeHtml($seller->getEmail() ?: '—') ?></dd>
+            </div>
+            <div>
+                <dt class="text-xs uppercase tracking-wide text-gray-500"><?= $escaper->escapeHtml(__('Contact phone')) ?></dt>
+                <dd class="mt-1"><?= $escaper->escapeHtml($seller->getPhone() ?: '—') ?></dd>
+            </div>
+        </dl>
+
+        <?php if ($links = $vm->getDashboardLinks()): ?>
+            <div class="mt-6 flex flex-wrap gap-3">
+                <?php foreach ($links as $link): ?>
+                    <a class="btn <?= $link['primary'] ? 'btn-primary' : '' ?>" href="<?= $escaper->escapeUrl($link['url']) ?>">
+                        <?= $escaper->escapeHtml($link['label']) ?>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </section>
+</div>

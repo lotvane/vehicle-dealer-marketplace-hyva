@@ -1,0 +1,84 @@
+<?php
+/**
+ * Copyright © Lotvane. Licensed under the Open Software License 3.0 (OSL-3.0), see LICENSE.txt.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+declare(strict_types=1);
+
+/** @var \Lotvane\SellerSales\ViewModel\SellerSales $vm */
+$vm = $block->getData('view_model');
+$sales = $vm->getSales();
+$summary = $vm->getSummary();
+$badge = fn(string $status) => match ($status) {
+    'completed' => 'bg-green-100 text-green-800',
+    'paid' => 'bg-blue-100 text-blue-800',
+    'cancelled' => 'bg-gray-100 text-gray-600',
+    default => 'bg-amber-100 text-amber-800',
+};
+?>
+<div class="space-y-4">
+    <nav class="flex flex-wrap gap-2">
+        <?php foreach ($vm->getFilters() as $value => $label): $active = (string)$vm->getStatusFilter() === (string)$value; ?>
+            <a href="<?= $escaper->escapeUrl($vm->getUrl('seller/sales', $value ? ['status' => $value] : [])) ?>"
+               class="rounded-full px-3 py-1 text-sm <?= $active ? 'bg-primary text-white' : 'bg-gray-100 text-gray-700' ?>"><?= $escaper->escapeHtml($label) ?></a>
+        <?php endforeach; ?>
+    </nav>
+    <div class="grid grid-cols-3 gap-4">
+        <div class="card"><p class="text-xs uppercase text-gray-500"><?= $escaper->escapeHtml(__('Vehicles sold')) ?></p><p class="text-2xl font-semibold"><?= (int)$summary['count'] ?></p></div>
+        <div class="card"><p class="text-xs uppercase text-gray-500"><?= $escaper->escapeHtml(__('Sales volume')) ?></p><p class="text-2xl font-semibold"><?= $escaper->escapeHtml($vm->formatPrice($summary['sold'])) ?></p></div>
+        <div class="card"><p class="text-xs uppercase text-gray-500"><?= $escaper->escapeHtml(__('Payout due')) ?></p><p class="text-2xl font-semibold"><?= $escaper->escapeHtml($vm->formatPrice($summary['due'])) ?></p></div>
+    </div>
+    <?php if (!$sales): ?>
+        <p class="card text-gray-600"><?= $escaper->escapeHtml(__('No sales yet.')) ?></p>
+    <?php else: ?>
+        <ul class="card divide-y divide-gray-100">
+            <?php foreach ($sales as $sale): $buyer = $vm->getBuyer($sale); ?>
+                <li class="flex flex-wrap items-start gap-4 py-3">
+                    <div class="min-w-0 flex-1">
+                        <p class="font-medium"><?= $escaper->escapeHtml($sale->getVehicleName()) ?></p>
+                        <p class="text-xs text-gray-500">
+                            <?= $escaper->escapeHtml($vm->formatDate($sale->getCreatedAt())) ?> · #<?= $escaper->escapeHtml($sale->getOrderIncrementId()) ?>
+                            <?= $sale->getOfferId() ? ' · ' . $escaper->escapeHtml(__('accepted offer')) : '' ?>
+                        </p>
+                        <p class="mt-1 text-sm">
+                            <?= $escaper->escapeHtml($buyer['dealer'] ?? $buyer['name'] ?? '') ?>
+                            <?php if ($buyer['dealer'] && $buyer['name']): ?><span class="text-gray-500">· <?= $escaper->escapeHtml($buyer['name']) ?></span><?php endif; ?>
+                            <?php if ($buyer['email']): ?><a class="ml-1 underline" href="mailto:<?= $escaper->escapeHtmlAttr($buyer['email']) ?>"><?= $escaper->escapeHtml($buyer['email']) ?></a><?php endif; ?>
+                            <?php if ($buyer['phone']): ?><span class="ml-1 text-gray-600"><?= $escaper->escapeHtml($buyer['phone']) ?></span><?php endif; ?>
+                        </p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-semibold"><?= $escaper->escapeHtml($vm->formatPrice($sale->getPrice())) ?></p>
+                        <p class="text-xs text-gray-500"><?= $sale->getSettlement() === 'direct' ? $escaper->escapeHtml(__('Buyer pays you directly')) : $escaper->escapeHtml(__('Payout %1', $vm->formatPrice($sale->getPayout()))) ?></p>
+                        <span class="mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-medium <?= $escaper->escapeHtmlAttr($badge($sale->getStatus())) ?>"><?= $escaper->escapeHtml($vm->getSaleStatusLabel($sale)) ?></span>
+                        <?php $extra = $vm->getExtras($sale); ?>
+                        <?php if ($extra['note']): ?><p class="mt-1 max-w-xs text-xs text-gray-600"><?= $escaper->escapeHtml($extra['note']) ?></p><?php endif; ?>
+                        <?php foreach ($extra['actions'] as $action): $primary = !empty($action['primary']); ?>
+                            <?php $form = function (string $label) use ($action, $block, $escaper, $primary) { ?>
+                                <form method="post" action="<?= $escaper->escapeUrl($action['url']) ?>" class="mt-2">
+                                    <?= $block->getBlockHtml('formkey') ?>
+                                    <?php foreach ($action['params'] ?? [] as $name => $value): ?>
+                                        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
+                                    <?php endforeach; ?>
+                                    <button type="submit" class="btn <?= $primary ? 'btn-primary' : '' ?> px-3 py-1 text-sm"><?= $escaper->escapeHtml($label) ?></button>
+                                </form>
+                            <?php }; ?>
+                            <?php if (!empty($action['confirm'])): ?>
+                                <details class="mt-2 text-left">
+                                    <summary class="btn <?= $primary ? 'btn-primary' : '' ?> cursor-pointer list-none px-3 py-1 text-sm"><?= $escaper->escapeHtml($action['label']) ?></summary>
+                                    <p class="mt-2 max-w-xs text-xs text-gray-600"><?= $escaper->escapeHtml($action['confirm']) ?></p>
+                                    <?php $form((string)__('Yes, %1', mb_strtolower($action['label']))); ?>
+                                </details>
+                            <?php else: ?>
+                                <?php $form($action['label']); ?>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </div>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+    <a href="<?= $escaper->escapeUrl($vm->getUrl('seller/account')) ?>" class="text-sm underline"><?= $escaper->escapeHtml(__('Back to Seller Dashboard')) ?></a>
+</div>

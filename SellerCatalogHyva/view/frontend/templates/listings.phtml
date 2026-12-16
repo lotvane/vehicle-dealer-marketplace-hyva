@@ -1,0 +1,68 @@
+<?php
+/**
+ * Copyright © Lotvane. Licensed under the Open Software License 3.0 (OSL-3.0), see LICENSE.txt.
+ *
+ * Hyvä template. Shares Lotvane\SellerCatalog\ViewModel\SellerListings with the Luma adapter.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+declare(strict_types=1);
+
+/** @var \Lotvane\SellerCatalog\ViewModel\SellerListings $vm */
+$vm = $block->getData('view_model');
+$current = $vm->getStatusFilter();
+$listings = $vm->getListings();
+$badge = fn(string $status) => match ($status) {
+    'approved' => 'bg-green-100 text-green-800',
+    'pending' => 'bg-amber-100 text-amber-800',
+    'rejected' => 'bg-red-100 text-red-800',
+    default => 'bg-gray-100 text-gray-700',
+};
+?>
+<div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <nav class="flex flex-wrap gap-2 text-sm" aria-label="<?= $escaper->escapeHtmlAttr(__('Filter by status')) ?>">
+            <a href="<?= $escaper->escapeUrl($vm->getUrl('seller/listing')) ?>"
+               class="rounded-full px-3 py-1 <?= $current === null ? 'bg-primary text-white' : 'bg-gray-100' ?>"><?= $escaper->escapeHtml(__('All')) ?></a>
+            <?php foreach ($vm->getStatusOptions() as $status => $label): ?>
+                <a href="<?= $escaper->escapeUrl($vm->getUrl('seller/listing', ['status' => $status])) ?>"
+                   class="rounded-full px-3 py-1 <?= $current === $status ? 'bg-primary text-white' : 'bg-gray-100' ?>"><?= $escaper->escapeHtml($label) ?></a>
+            <?php endforeach; ?>
+        </nav>
+        <?php if ($vm->canCreate()): ?>
+            <a class="btn btn-primary" href="<?= $escaper->escapeUrl($vm->getUrl('seller/listing/edit')) ?>"><?= $escaper->escapeHtml(__('Add Listing')) ?></a>
+        <?php endif; ?>
+    </div>
+
+    <?php if (!$listings): ?>
+        <p class="card text-gray-600"><?= $escaper->escapeHtml(__('No listings yet.')) ?></p>
+    <?php else: ?>
+        <ul class="card divide-y divide-gray-100 p-0">
+            <?php foreach ($listings as $listing): ?>
+                <?php $image = $listing->getImages()[0] ?? null; ?>
+                <li class="flex items-center gap-4 p-4">
+                    <?php if ($image): ?>
+                        <img src="<?= $escaper->escapeUrl($image->getUrl()) ?>" alt="" class="h-20 w-28 flex-none rounded object-cover" loading="lazy">
+                    <?php else: ?>
+                        <span class="h-20 w-28 flex-none rounded bg-gray-100"></span>
+                    <?php endif; ?>
+                    <div class="min-w-0 flex-1">
+                        <a class="font-semibold hover:underline" href="<?= $escaper->escapeUrl($vm->getUrl('seller/listing/edit', ['id' => $listing->getProductId()])) ?>">
+                            <?= $escaper->escapeHtml($listing->getName()) ?>
+                        </a>
+                        <p class="truncate text-sm text-gray-500"><?= $escaper->escapeHtml($vm->getSummary($listing)) ?></p>
+                        <p class="text-xs text-gray-400"><?= $escaper->escapeHtml($listing->getSku()) ?> · <?= $escaper->escapeHtml($block->formatDate($listing->getUpdatedAt(), \IntlDateFormatter::MEDIUM)) ?><?php foreach ($vm->getStats($listing) as $stat): ?> · <span class="font-medium text-gray-600"><?= $escaper->escapeHtml($stat) ?></span><?php endforeach; ?></p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-semibold"><?= $escaper->escapeHtml($vm->formatPrice($listing->getPrice())) ?></p>
+                        <span class="mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-medium <?= $escaper->escapeHtmlAttr($badge($listing->getStatus())) ?>">
+                            <?= $escaper->escapeHtml($vm->getStatusLabel($listing->getStatus())) ?>
+                        </span>
+                    </div>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+    <a href="<?= $escaper->escapeUrl($vm->getUrl('seller/account')) ?>" class="text-sm underline"><?= $escaper->escapeHtml(__('Back to Seller Dashboard')) ?></a>
+</div>

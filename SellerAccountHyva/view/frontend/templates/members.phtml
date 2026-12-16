@@ -1,0 +1,105 @@
+<?php
+/**
+ * Copyright © Lotvane. Licensed under the Open Software License 3.0 (OSL-3.0), see LICENSE.txt.
+ *
+ * Hyvä template. Shares Lotvane\SellerAccount\ViewModel\SellerAccount with the Luma adapter.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Hyva\Theme\ViewModel\HyvaCsp|null $hyvaCsp
+ */
+declare(strict_types=1);
+
+/** @var \Lotvane\SellerAccount\ViewModel\SellerAccount $vm */
+$vm = $block->getData('view_model');
+$roles = $vm->getRoles();
+$canManage = $vm->canManageMembers();
+?>
+<div class="space-y-6">
+    <section class="card overflow-x-auto">
+        <h2 class="text-xl font-semibold mb-4"><?= $escaper->escapeHtml(__('Team')) ?></h2>
+        <table class="w-full text-left text-sm">
+            <thead class="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500">
+            <tr>
+                <th class="py-2 pr-4"><?= $escaper->escapeHtml(__('Name')) ?></th>
+                <th class="py-2 pr-4"><?= $escaper->escapeHtml(__('Email')) ?></th>
+                <th class="py-2 pr-4"><?= $escaper->escapeHtml(__('Role')) ?></th>
+                <th class="py-2 pr-4"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                <?php if ($canManage): ?><th class="py-2"><span class="sr-only"><?= $escaper->escapeHtml(__('Actions')) ?></span></th><?php endif; ?>
+            </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+            <?php foreach ($vm->getMembers() as $member): ?>
+                <tr>
+                    <td class="py-3 pr-4 font-medium"><?= $escaper->escapeHtml($member->getName()) ?></td>
+                    <td class="py-3 pr-4"><?= $escaper->escapeHtml($member->getEmail()) ?></td>
+                    <td class="py-3 pr-4"><?= $escaper->escapeHtml($roles[$member->getRole()] ?? $member->getRole()) ?></td>
+                    <td class="py-3 pr-4">
+                        <span class="inline-flex rounded-full px-2 py-0.5 text-xs <?= $member->getIsActive() ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600' ?>">
+                            <?= $escaper->escapeHtml($member->getIsActive() ? __('Active') : __('Inactive')) ?>
+                        </span>
+                    </td>
+                    <?php if ($canManage): ?>
+                        <td class="py-3 text-right">
+                            <?php if (!$vm->isCurrentCustomer($member->getCustomerId())): ?>
+                                <form method="post" action="<?= $escaper->escapeUrl($vm->getUrl('seller/member/remove')) ?>"
+                                      x-data="lotvaneConfirmRemove" class="inline-flex items-center gap-2">
+                                    <?= $block->getBlockHtml('formkey') ?>
+                                    <input type="hidden" name="member_id" value="<?= (int)$member->getMemberId() ?>">
+                                    <button type="button" class="text-red-700 underline" x-show="isIdle" x-on:click="ask">
+                                        <?= $escaper->escapeHtml(__('Remove')) ?>
+                                    </button>
+                                    <span x-show="isAsking" x-cloak class="inline-flex items-center gap-2">
+                                        <span class="text-gray-600"><?= $escaper->escapeHtml(__('Remove this member?')) ?></span>
+                                        <button type="submit" class="btn btn-primary py-1 px-3 text-xs"><?= $escaper->escapeHtml(__('Yes, remove')) ?></button>
+                                        <button type="button" class="underline text-xs" x-on:click="cancel"><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+                                    </span>
+                                </form>
+                            <?php endif; ?>
+                        </td>
+                    <?php endif; ?>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </section>
+
+    <?php if ($canManage): ?>
+        <section class="card max-w-2xl">
+            <h2 class="text-xl font-semibold mb-2"><?= $escaper->escapeHtml(__('Add Team Member')) ?></h2>
+            <p class="text-sm text-gray-600 mb-4"><?= $escaper->escapeHtml(__('The person must already have a customer account on this store.')) ?></p>
+            <form method="post" action="<?= $escaper->escapeUrl($vm->getUrl('seller/member/add')) ?>" class="grid gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-end">
+                <?= $block->getBlockHtml('formkey') ?>
+                <div>
+                    <label for="member-email" class="label"><?= $escaper->escapeHtml(__('Customer email')) ?> <span class="text-red-600">*</span></label>
+                    <input id="member-email" name="email" type="email" class="form-input w-full" required>
+                </div>
+                <div>
+                    <label for="member-role" class="label"><?= $escaper->escapeHtml(__('Role')) ?></label>
+                    <select id="member-role" name="role" class="form-select">
+                        <?php foreach ($roles as $code => $label): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($code) ?>"<?= $code === 'staff' ? ' selected' : '' ?>><?= $escaper->escapeHtml($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary"><?= $escaper->escapeHtml(__('Add Member')) ?></button>
+            </form>
+        </section>
+    <?php endif; ?>
+
+    <a href="<?= $escaper->escapeUrl($vm->getUrl('seller/account')) ?>" class="text-sm underline"><?= $escaper->escapeHtml(__('Back to Seller Dashboard')) ?></a>
+</div>
+<script>
+    // CSP-safe Alpine component (no inline expressions in the markup).
+    function lotvaneConfirmRemove() {
+        return {
+            asking: false,
+            isIdle() { return !this.asking; },
+            isAsking() { return this.asking; },
+            ask() { this.asking = true; },
+            cancel() { this.asking = false; }
+        };
+    }
+    window.addEventListener('alpine:init', () => Alpine.data('lotvaneConfirmRemove', lotvaneConfirmRemove), {once: true});
+</script>
+<?php isset($hyvaCsp) && $hyvaCsp->registerInlineScript(); ?>

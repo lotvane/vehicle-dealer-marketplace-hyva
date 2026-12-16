@@ -1,0 +1,30 @@
+<?php
+/**
+ * Copyright © Lotvane. Licensed under the Open Software License 3.0 (OSL-3.0), see LICENSE.txt.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+declare(strict_types=1);
+
+/** @var \Lotvane\BuyNow\ViewModel\BuyNowButton $vm */
+$vm = $block->getData('view_model');
+if (!$product = $vm->getProduct()) {
+    return;
+}
+$price = (float)$product->getPrice();
+$fee = $vm->getFee($product);
+?>
+<div class="my-4 space-y-3">
+    <form method="post" action="<?= $escaper->escapeUrl($vm->getStartUrl()) ?>">
+        <?= $block->getBlockHtml('formkey') ?>
+        <input type="hidden" name="product_id" value="<?= (int)$product->getId() ?>">
+        <button type="submit" class="btn btn-primary w-full justify-center py-3 text-lg"><?= $escaper->escapeHtml(__('Buy Now')) ?></button>
+    </form>
+    <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+        <dt class="text-gray-600"><?= $escaper->escapeHtml(__('Vehicle')) ?></dt><dd class="text-right"><?= $escaper->escapeHtml($vm->formatPrice($price)) ?></dd>
+        <dt class="text-gray-600"><?= $escaper->escapeHtml($vm->getFeeLabel()) ?></dt><dd class="text-right"><?= $escaper->escapeHtml($vm->formatPrice($fee)) ?></dd>
+        <dt class="border-t pt-1 font-semibold"><?= $escaper->escapeHtml(__('Total before tax')) ?></dt><dd class="border-t pt-1 text-right font-semibold"><?= $escaper->escapeHtml($vm->formatPrice($price + $fee)) ?></dd>
+    </dl>
+    <p class="text-xs text-gray-500"><?= $escaper->escapeHtml(__('The vehicle is held for you for %1 minutes while you check out. If your offer was accepted, the agreed price applies.', $vm->getLockMinutes())) ?></p>
+</div>

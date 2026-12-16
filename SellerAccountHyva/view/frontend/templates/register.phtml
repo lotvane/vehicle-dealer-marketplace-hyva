@@ -1,0 +1,47 @@
+<?php
+/**
+ * Copyright © Lotvane. Licensed under the Open Software License 3.0 (OSL-3.0), see LICENSE.txt.
+ *
+ * Hyvä template. Shares Lotvane\SellerAccount\ViewModel\SellerAccount with the Luma adapter.
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Hyva\Theme\ViewModel\HyvaCsp|null $hyvaCsp
+ */
+declare(strict_types=1);
+
+/** @var \Lotvane\SellerAccount\ViewModel\SellerAccount $vm */
+$vm = $block->getData('view_model');
+?>
+<section class="card max-w-2xl">
+    <h2 class="text-xl font-semibold mb-2"><?= $escaper->escapeHtml(__('Dealership')) ?></h2>
+    <p class="text-sm text-gray-600 mb-6">
+        <?= $escaper->escapeHtml(__('Tell us about your dealership. The marketplace team reviews every application before you can list vehicles.')) ?>
+    </p>
+    <form method="post" action="<?= $escaper->escapeUrl($vm->getUrl('seller/account/registerPost')) ?>" class="space-y-5">
+        <?= $block->getBlockHtml('formkey') ?>
+        <div>
+            <label for="seller-name" class="label"><?= $escaper->escapeHtml(__('Dealership name')) ?> <span class="text-red-600">*</span></label>
+            <input id="seller-name" name="name" type="text" class="form-input w-full" required maxlength="255">
+        </div>
+        <div>
+            <label for="seller-code" class="label"><?= $escaper->escapeHtml(__('Public URL key')) ?> <span class="text-red-600">*</span></label>
+            <input id="seller-code" name="code" type="text" class="form-input w-full" required minlength="2" maxlength="63"
+                   pattern="[a-z0-9][a-z0-9\-]{1,62}" aria-describedby="seller-code-hint">
+            <p id="seller-code-hint" class="mt-1 text-xs text-gray-500">
+                <?= $escaper->escapeHtml(__('Lowercase letters, digits and dashes, e.g. "peach-state-motors".')) ?>
+            </p>
+        </div>
+        <div class="grid gap-5 sm:grid-cols-2">
+            <div>
+                <label for="seller-email" class="label"><?= $escaper->escapeHtml(__('Contact email')) ?></label>
+                <input id="seller-email" name="email" type="email" class="form-input w-full">
+            </div>
+            <div>
+                <label for="seller-phone" class="label"><?= $escaper->escapeHtml(__('Contact phone')) ?></label>
+                <input id="seller-phone" name="phone" type="tel" class="form-input w-full" maxlength="32">
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary"><?= $escaper->escapeHtml(__('Submit Application')) ?></button>
+    </form>
+</section>
